@@ -2,12 +2,11 @@ import Fastify from 'fastify';
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { serializerCompiler, validatorCompiler, ResponseValidationError } from 'fastify-type-provider-zod';
+import { serializerCompiler, validatorCompiler, ResponseSerializationError } from 'fastify-type-provider-zod';
 import { ZodError } from 'zod';
 
 export const app = Fastify({ logger: false });
 
-// Инициализация пула СУБД с заглушкой для тестов
 const connectionString = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/pizza_db';
 const queryClient = postgres(connectionString, { max: 1 });
 export const db = drizzle(queryClient);
@@ -21,7 +20,6 @@ export const shipmentService = new ShipmentService(shipmentRepository, db);
 app.setValidatorCompiler(validatorCompiler);
 app.setSerializerCompiler(serializerCompiler);
 
-// Глобальный обработчик ошибок
 app.setErrorHandler((error, request, reply) => {
   console.error('⚠️ Произошла ошибка:', error);
 
@@ -33,11 +31,11 @@ app.setErrorHandler((error, request, reply) => {
     });
   }
 
-  if (error instanceof ResponseValidationError) {
+  if (error instanceof ResponseSerializationError) {
     return reply.status(500).send({
       status: 'error',
       message: 'Ошибка валидации ответа сервера',
-      errors: error.details,
+      errors: error.cause?.errors || error.message,
     });
   }
 
@@ -47,7 +45,6 @@ app.setErrorHandler((error, request, reply) => {
   });
 });
 
-// Регистрируем сервис как декоратор, чтобы роуты брали его отсюда, а не через прямой импорт из app.js!
 app.decorate('shipmentService', shipmentService);
 
 import { healthRoutes } from './routes/health.js';
@@ -56,12 +53,13 @@ import { stockRoutes } from './routes/stock.js';
 app.register(healthRoutes);
 app.register(stockRoutes);
 
-if (process.argv === import.meta.filename) {
+if (process.argv[1] && (process.argv[1].endsWith('app.js') || process.argv[1] === import.meta.filename)) {
   const start = async () => {
     try {
       await app.listen({ port: 3000, host: '0.0.0.0' });
-      console.log('🚀 [Advanced] Сервер успешно запущен c пулом локальной СУБД PostgreSQL');
+      console.log('🚀 [Production] Сервер успешно запущен на порту 3000');
     } catch (err) {
+      console.error(err);
       process.exit(1);
     }
   };

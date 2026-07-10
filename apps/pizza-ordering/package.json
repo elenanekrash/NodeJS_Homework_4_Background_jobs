@@ -1,0 +1,20 @@
+{
+  "name": "pizza-ordering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/app.js",
+  "scripts": {
+    "dev": "node src/app.js"
+  },
+  "dependencies": {
+    "@pizza/api-contracts": "workspace:*",
+    "dotenv": "^17.4.2",
+    "drizzle-orm": "^0.45.2",
+    "fastify": "^4.29.1",
+    "fastify-type-provider-zod": "^7.0.0",
+    "postgres": "^3.4.9",
+    "undici": "^6.6.2",
+    "zod": "^4.4.3"
+  }
+}
