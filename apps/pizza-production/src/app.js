@@ -1,3 +1,4 @@
+import { ExpirationWorker } from './workers/expirationWorker.js';
 import Fastify from 'fastify';
 import 'dotenv/config';
 import { drizzle } from 'drizzle-orm/postgres-js';
@@ -53,15 +54,23 @@ import { stockRoutes } from './routes/stock.js';
 app.register(healthRoutes);
 app.register(stockRoutes);
 
-if (process.argv[1] && (process.argv[1].endsWith('app.js') || process.argv[1] === import.meta.filename)) {
+export const expirationWorker = new ExpirationWorker(process.env.DATABASE_URL);
+
+// Универсальный запуск сервера и воркеров pg-boss для Windows окружения
+if (process.argv && (process.argv.some(arg => arg.endsWith('app.js')) || process.argv === import.meta.filename)) {
   const start = async () => {
     try {
+      // 1. Запускаем фоновые задачи pg-boss из лабораторной работы
+      await expirationWorker.start();
+      
+      // 2. Поднимаем слушатель веб-сервера Fastify
       await app.listen({ port: 3000, host: '0.0.0.0' });
-      console.log('🚀 [Production] Сервер успешно запущен на порту 3000');
+      console.log('📦 [Advanced] Сервер и воркеры pg-boss успешно запущены на порту 3000');
     } catch (err) {
-      console.error(err);
+      console.error('💥 Ошибка при старте сервера/воркера:', err);
       process.exit(1);
     }
   };
   start();
 }
+

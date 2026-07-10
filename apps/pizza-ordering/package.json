@@ -13,6 +13,7 @@
     "drizzle-orm": "^0.45.2",
     "fastify": "^4.29.1",
     "fastify-type-provider-zod": "^7.0.0",
+    "pg-boss": "^12.25.1",
     "postgres": "^3.4.9",
     "undici": "^6.6.2",
     "zod": "^4.4.3"
